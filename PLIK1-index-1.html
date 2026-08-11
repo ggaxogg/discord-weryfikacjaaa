@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weryfikacja — KubMisa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #1e1f22;
+    --panel: #2b2d31;
+    --panel-2: #313338;
+    --blurple: #5865f2;
+    --blurple-hover: #4752c4;
+    --blurple-soft: rgba(88,101,242,0.12);
+    --green: #23a55a;
+    --red: #f23f42;
+    --red-soft: rgba(242,63,66,0.12);
+    --text: #f2f3f5;
+    --text-dim: #949ba4;
+    --border: #3f4147;
+  }
+
+  * { box-sizing: border-box; }
+
+  body{
+    margin:0;
+    min-height: 100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: var(--bg);
+    background-image: radial-gradient(circle at 20% 15%, rgba(88,101,242,0.16), transparent 45%),
+                       radial-gradient(circle at 85% 85%, rgba(88,101,242,0.10), transparent 40%);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    padding: 24px;
+  }
+
+  .card{
+    width: 100%;
+    max-width: 420px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 40px 34px 34px;
+    text-align: center;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6);
+  }
+
+  .server-icon{
+    width: 68px; height: 68px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #6f77ff, var(--blurple));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin: 0 auto 20px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    color: #fff;
+    box-shadow: 0 10px 24px -8px rgba(88,101,242,0.6);
+  }
+
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 24px;
+    margin: 0 0 8px;
+  }
+
+  .sub{
+    color: var(--text-dim);
+    font-size: 14.5px;
+    margin: 0 0 26px;
+    line-height: 1.6;
+  }
+
+  .steps{
+    text-align: left;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 24px;
+  }
+  .steps li{
+    font-size: 13.5px;
+    color: #cfd2d8;
+    margin-bottom: 8px;
+    padding-left: 4px;
+  }
+  .steps li:last-child{ margin-bottom: 0; }
+  .steps b{ color: var(--text); }
+
+  .role-chip{
+    display:inline-flex;
+    align-items:center;
+    gap: 6px;
+    background: var(--blurple-soft);
+    border: 1px solid rgba(88,101,242,0.35);
+    color: #c9cdfb;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 100px;
+    margin-bottom: 26px;
+  }
+  .role-chip::before{ content: "@"; opacity: 0.7; }
+
+  a.verify{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    background: var(--blurple);
+    color: #fff;
+    text-decoration: none;
+    transition: background .15s ease, transform .1s ease;
+  }
+  a.verify:hover{ background: var(--blurple-hover); }
+  a.verify:active{ transform: scale(0.98); }
+  a.verify:focus-visible{ outline: 2px solid #8791ff; outline-offset: 2px; }
+
+  .status{
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    min-height: 18px;
+  }
+  .status.ok{ color: var(--green); font-weight: 600; }
+  .status.err{ color: var(--red); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="server-icon">KM</div>
+  <h1>Weryfikacja</h1>
+  <p class="sub">Zanim uzyskasz dostęp do reszty serwera, potwierdź że jesteś człowiekiem i zaakceptuj regulamin.</p>
+
+  <ul class="steps">
+    <li>1. Przeczytaj regulamin serwera w kanale <b>#regulamin</b>.</li>
+    <li>2. Kliknij przycisk poniżej i zaloguj się przez Discord.</li>
+    <li>3. Rola zostanie nadana automatycznie.</li>
+  </ul>
+
+  <div class="role-chip">Otrzymasz rolę: Zweryfikowany</div>
+
+  <!-- UWAGA: podmień CLIENT_ID i REDIRECT_URI poniżej na swoje -->
+  <a class="verify" id="verifyLink" href="#">
+    ✅ Zweryfikuj się przez Discord
+  </a>
+
+  <div class="status" id="status"></div>
+</div>
+
+<script>
+  // ---- USTAWIENIA ----
+  const CLIENT_ID = "1536849124358623272";
+  const REDIRECT_URI = "https://weryfikacjaa.netlify.app/.netlify/functions/verify";
+  // ---------------------
+
+  const authorizeUrl = "https://discord.com/api/oauth2/authorize"
+    + "?client_id=" + encodeURIComponent(CLIENT_ID)
+    + "&redirect_uri=" + encodeURIComponent(REDIRECT_URI)
+    + "&response_type=code"
+    + "&scope=" + encodeURIComponent("identify guilds.join");
+
+  document.getElementById('verifyLink').href = authorizeUrl;
+
+  const params = new URLSearchParams(window.location.search);
+  const status = document.getElementById('status');
+  if (params.get('status') === 'ok') {
+    status.textContent = 'Weryfikacja zakończona — rola została przyznana!';
+    status.classList.add('ok');
+  } else if (params.get('status') === 'error') {
+    status.textContent = 'Coś poszło nie tak. Spróbuj ponownie lub napisz do administracji.';
+    status.classList.add('err');
+  }
+</script>
+
+</body>
+</html>
